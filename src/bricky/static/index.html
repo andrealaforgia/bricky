@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bricky</title>
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1da;
+  --accent: #d01012; --accent-ink: #ffffff; --good: #1b8a3a; --warn: #c77d00; --bad: #c0392b;
+  --soft: #efede6; --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --panel: #212120; --ink: #f1efe9; --muted: #a09e97; --line: #333230;
+    --accent: #ff4a4c; --accent-ink: #1a0000; --good: #4cc36b; --warn: #f0a93a; --bad: #ff7766;
+    --soft: #2a2a28; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+header { background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.bar { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.logo { font-weight: 800; font-size: 20px; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
+.logo i { width: 26px; height: 18px; background: var(--accent); border-radius: 3px; position: relative; display: inline-block; }
+.logo i::before, .logo i::after { content: ""; position: absolute; top: -4px; width: 8px; height: 5px; background: var(--accent); border-radius: 2px 2px 0 0; }
+.logo i::before { left: 3px; } .logo i::after { right: 3px; }
+nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+nav button { background: none; border: 0; padding: 8px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; }
+nav button[aria-selected="true"] { background: var(--soft); color: var(--ink); }
+nav button:hover { color: var(--ink); }
+.total { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.total b { color: var(--ink); }
+main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 80px; }
+h1 { font-size: 24px; margin: 4px 0 4px; letter-spacing: -.02em; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+.sub { color: var(--muted); margin: 0 0 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); margin-bottom: 18px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+input[type=search], input[type=number], input[type=text], select {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+input[type=search], input[type=text] { width: 100%; }
+input[type=number] { width: 90px; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; padding: 10px 16px; border-radius: 10px; font-weight: 700; }
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: var(--soft); color: var(--ink); }
+.btn.small { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+.muted { color: var(--muted); }
+.field { position: relative; flex: 1; min-width: 220px; }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.18); z-index: 30; max-height: 380px; overflow: auto; }
+.suggest[hidden] { display: none; }
+.suggest button { display: flex; width: 100%; gap: 12px; align-items: center; text-align: left; background: none; border: 0; padding: 8px 12px; }
+.suggest button[aria-selected="true"], .suggest button:hover { background: var(--soft); }
+.suggest .empty { padding: 12px; color: var(--muted); }
+.thumb { width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: var(--soft); flex: none; }
+.thumb.ph { display: inline-block; }
+.sw { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); display: inline-block; flex: none; vertical-align: -4px; }
+.sw.trans { background-image: linear-gradient(45deg, rgba(255,255,255,.55) 25%, transparent 25% 50%, rgba(255,255,255,.55) 50% 75%, transparent 75%); background-size: 8px 8px; }
+.name { font-weight: 600; } .small-text { font-size: 13px; color: var(--muted); }
+/* result */
+.result { display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: center; }
+.result img { width: 180px; height: 130px; object-fit: contain; background: var(--soft); border-radius: 12px; }
+.verdict { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 8px; }
+.verdict.good { color: var(--good); } .verdict.warn { color: var(--warn); } .verdict.bad { color: var(--bad); }
+.progress { height: 14px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.progress > div { height: 100%; border-radius: 999px; background: var(--bad); transition: width .4s; }
+.progress.good > div { background: var(--good); } .progress.warn > div { background: var(--warn); }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.short { color: var(--bad); font-weight: 700; }
+.cell { display: flex; gap: 10px; align-items: center; }
+.cell .thumb { width: 40px; height: 40px; }
+/* grids */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; text-align: left; position: relative; }
+button.tile:hover { border-color: var(--accent); }
+.tile img { width: 100%; height: 100px; object-fit: contain; background: var(--soft); border-radius: 8px; }
+.tile .name { font-size: 13px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .mini { margin-top: auto; }
+.qty { display: inline-flex; align-items: center; gap: 4px; }
+.qty button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; }
+.qty input { width: 64px; text-align: center; padding: 5px; }
+/* colour picker */
+.cp { position: relative; }
+.cp > button { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-width: 170px; }
+.cp-pop { position: absolute; top: calc(100% + 4px); left: 0; width: min(420px, 90vw); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.2); padding: 10px; z-index: 40; }
+.cp-pop[hidden] { display: none; }
+.cp-sw { display: flex; flex-wrap: wrap; gap: 6px; max-height: 240px; overflow: auto; margin-top: 8px; }
+.cp-sw button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; }
+.cp-sw button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.empty-state { text-align: center; color: var(--muted); padding: 30px 10px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; z-index: 100; box-shadow: 0 6px 24px rgba(0,0,0,.3); }
+.toast[hidden] { display: none; }
+dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); padding: 20px; width: min(440px, 92vw); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+.tabs-panel[hidden] { display: none; }
+.series-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.series-card { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.series-card:hover { border-color: var(--accent); }
+.series-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.series-card .progress { height: 8px; }
+.tile.dup { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.tile.missing img { opacity: .28; filter: grayscale(.6); }
+.tile.missing .name { color: var(--muted); }
+.badge { position: absolute; top: 8px; right: 8px; background: var(--good); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
+img[src*="/media/sets/"] { cursor: zoom-in; }
+#zoom { border: 0; padding: 0; background: transparent; width: min(94vw, 1100px); max-width: none; max-height: none; overflow: visible; }
+#zoom::backdrop { background: rgba(0,0,0,.82); }
+#zoom img { display: block; width: 100%; max-height: 88vh; object-fit: contain; background: #fff; border-radius: 12px; cursor: zoom-out; box-shadow: 0 10px 50px rgba(0,0,0,.5); }
+#zoom .zoom-close { position: absolute; top: -14px; right: -14px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--panel); color: var(--ink); font-size: 20px; line-height: 1; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+@media (max-width: 640px) {
+  .result { grid-template-columns: 1fr; } .result img { width: 100%; }
+  th.hide-sm, td.hide-sm { display: none; }
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo"><i></i>Bricky</div>
+  <nav role="tablist" id="nav">
+    <button role="tab" data-tab="check">Can I build it?</button>
+    <button role="tab" data-tab="mine">My bricks</button>
+    <button role="tab" data-tab="series">My series</button>
+    <button role="tab" data-tab="catalogue">Catalogue</button>
+    <button role="tab" data-tab="ideas">Ideas</button>
+  </nav>
+  <div class="total" id="total" aria-live="polite"></div>
+</div></header>
+
+<main>
+<!-- CHECK -->
+<section class="tabs-panel" id="tab-check">
+  <h1>Can I build it?</h1>
+  <p class="sub">Type a set number or a name. I will compare it against everything you own.</p>
+  <div class="card">
+    <div class="row">
+      <div class="field" id="check-field"></div>
+      <label class="row"><input type="checkbox" id="ignore-colour"> <span>Accept any colour</span></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="row"><input type="checkbox" id="spare-only"> <span><b>Only use my spare bricks</b>, not the ones in my sets</span></label>
+      <span class="small-text" id="spare-hint"></span>
+    </div>
+    <div class="row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+      <button class="btn" id="find-btn" type="button">Search</button>
+      <span class="muted">No set in mind? Find the 5 sets you are closest to building with your bricks.</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" id="full-btn" type="button">Full list</button>
+      <label class="row"><span class="muted">of sets at least</span>
+        <select id="full-min" aria-label="Minimum completion"><option value="0.95">95%</option><option value="0.9">90%</option><option value="0.8" selected>80%</option><option value="0.7">70%</option><option value="0.5">50%</option><option value="0.1">10%</option></select>
+        <span class="muted">complete</span></label>
+    </div>
+  </div>
+  <div id="find-result" aria-live="polite"></div>
+  <div id="full-result" aria-live="polite"></div>
+  <div id="check-result" aria-live="polite"></div>
+</section>
+
+<!-- MINE -->
+<section class="tabs-panel" id="tab-mine" hidden>
+  <h1>My bricks</h1>
+  <p class="sub">Everything you own is the sum of your sets plus your loose bricks.</p>
+  <div class="card">
+    <h2>Add a set I bought</h2>
+    <div class="row">
+      <div class="field" id="addset-field"></div>
+      <span class="qty"><label class="small-text" for="addset-qty">Copies</label><input type="number" id="addset-qty" value="1" min="1"></span>
+      <button class="btn" id="addset-btn" disabled>Add set</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Sets I own <span class="muted" id="sets-count"></span></h2>
+      <div class="row" role="group" aria-label="Sort sets" style="gap:6px">
+        <span class="small-text">Sort by</span>
+        <button type="button" class="chip" id="sort-name" aria-pressed="true">Name</button>
+        <button type="button" class="chip" id="sort-number" aria-pressed="false">Set number</button>
+      </div>
+    </div>
+    <div id="owned-sets"></div>
+  </div>
+  <div class="card">
+    <h2>Add loose bricks</h2>
+    <p class="small-text" style="margin-top:-6px">Search for the part, pick the colour, enter how many. After adding, the cursor returns to the search box so you can keep going.</p>
+    <div class="row">
+      <div class="field" id="loose-field"></div>
+      <div class="cp" id="loose-colour"></div>
+      <span class="qty"><label class="small-text" for="loose-qty">How many</label><input type="number" id="loose-qty" value="1" min="1"></span>
+      <button class="btn" id="loose-btn" disabled>Add</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Loose bricks <span class="muted" id="loose-count"></span></h2>
+    <div id="loose-list"></div>
+  </div>
+</section>
+
+<!-- SERIES -->
+<section class="tabs-panel" id="tab-series" hidden>
+  <h1>My series</h1>
+  <p class="sub">Every set you own, next to the sets of the same series you are missing. Faded pictures are the gaps.</p>
+  <div id="series-list" class="series-list"></div>
+  <div id="series-detail" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:baseline">
+        <h2 id="series-title" style="margin:0"></h2>
+        <div id="series-summary" class="muted"></div>
+      </div>
+      <div class="progress" id="series-bar" style="margin:10px 0 14px"><div></div></div>
+      <div class="row">
+        <div role="group" aria-label="Show" class="row" style="gap:6px">
+          <button type="button" class="chip" data-show="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-show="owned" aria-pressed="false">Owned</button>
+          <button type="button" class="chip" data-show="missing" aria-pressed="false">Missing</button>
+        </div>
+        <select id="series-theme" aria-label="Sub-theme"></select>
+        <select id="series-sort" aria-label="Sort">
+          <option value="new">Newest first</option><option value="old">Oldest first</option>
+          <option value="number">Set number</option><option value="name">Name</option>
+        </select>
+        <div class="field" style="min-width:210px"><input type="search" id="series-q" placeholder="Filter by name or number" aria-label="Filter sets"></div>
+        <label class="row"><input type="checkbox" id="series-empty"> <span class="small-text">Include sets with no parts data</span></label>
+      </div>
+    </div>
+    <div class="grid" id="series-grid"></div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn ghost" id="series-more" hidden>Show more</button></div>
+  </div>
+</section>
+
+<!-- CATALOGUE -->
+<section class="tabs-panel" id="tab-catalogue" hidden>
+  <h1>Catalogue</h1>
+  <p class="sub">Browse every part. Shape is in the name (try "2 x 4", "slope", "round"); class is the category.</p>
+  <div class="card">
+    <div class="row">
+      <div class="field"><input type="search" id="cat-q" placeholder="Search by name or part number" aria-label="Search parts"></div>
+      <select id="cat-category" aria-label="Class"><option value="">All classes</option></select>
+      <div class="cp" id="cat-colour"></div>
+      <button class="btn ghost" id="cat-clear">Clear</button>
+    </div>
+  </div>
+  <div id="cat-results" class="grid"></div>
+  <div class="empty-state" id="cat-status"></div>
+  <div class="row" style="justify-content:center"><button class="btn ghost" id="cat-more" hidden>Show more</button></div>
+</section>
+
+<!-- IDEAS -->
+<section class="tabs-panel" id="tab-ideas" hidden>
+  <h1>Ideas</h1>
+  <p class="sub">The sets closest to buildable with what you own right now (exact colours).</p>
+  <div class="card row">
+    <label for="ideas-min">At least <b id="ideas-min-label">50%</b> complete</label>
+    <input type="range" id="ideas-min" min="10" max="100" step="5" value="50">
+    <label class="row"><input type="checkbox" id="ideas-owned"> <span>Include sets I already own</span></label>
+    <button class="btn" id="ideas-go">Find sets</button>
+  </div>
+  <div id="ideas-results"></div>
+</section>
+</main>
+
+<dialog id="pick-dialog">
+  <form method="dialog" id="pick-form">
+    <h2 id="pick-title"></h2>
+    <div class="row" style="margin-bottom:14px"><img class="thumb" id="pick-img" alt="" style="width:72px;height:72px"><div class="small-text" id="pick-num"></div></div>
+    <div class="row">
+      <div class="cp" id="pick-colour"></div>
+      <span class="qty"><label class="small-text" for="pick-qty">How many</label><input type="number" id="pick-qty" value="1" min="1"></span>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:18px">
+      <button class="btn ghost" value="cancel">Cancel</button>
+      <button class="btn" value="ok" id="pick-ok">Add to my bricks</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text" style="margin-top:0;font-size:16px"></p>
+    <div class="row" style="justify-content:flex-end;margin-top:18px">
+      <button class="btn ghost" value="cancel" autofocus>Cancel</button>
+      <button class="btn" value="ok" id="confirm-ok">Add another copy</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="zoom" aria-label="Enlarged picture">
+  <button type="button" class="zoom-close" aria-label="Close picture">×</button>
+  <img alt="">
+</dialog>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const k of kids.flat()) if (k != null) n.append(k);
+  return n;
+};
+const fmt = n => Number(n).toLocaleString("en-GB");
+const pct = x => Math.floor(x * 100) + "%";
+async function api(path, opts = {}) {
+  const res = await fetch("/api" + path, opts.body ? { method: opts.method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(opts.body) } : opts);
+  if (!res.ok) {
+    const detail = (await res.json().catch(() => ({}))).detail;
+    const e = new Error(typeof detail === "string" ? detail : res.statusText);
+    e.status = res.status; e.detail = detail; throw e;
+  }
+  return res.json();
+}
+let toastTimer;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2200); }
+const thumb = url => url ? el("img", { className: "thumb", src: url, alt: "", loading: "lazy" }) : el("span", { className: "thumb ph" });
+const swatch = c => { const s = el("span", { className: "sw" + (c.is_trans ? " trans" : ""), title: c.color_name || c.name }); s.style.backgroundColor = "#" + (c.rgb || "888"); return s; };
+
+/* ---------- typeahead ---------- */
+function typeahead(container, { placeholder, label, search, render, onPick, onNoMatch, clearOnPick = false }) {
+  const input = el("input", { type: "search", placeholder, autocomplete: "off", ariaLabel: label });
+  input.setAttribute("role", "combobox"); input.setAttribute("aria-expanded", "false");
+  const list = el("div", { className: "suggest", hidden: true, role: "listbox" });
+  container.append(input, list);
+  let items = [], active = -1, timer, seq = 0, stale = false;  // stale: text changed since the list was built
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
+  const mark = () => [...list.children].forEach((c, i) => c.setAttribute("aria-selected", i === active));
+  const pick = item => { clearTimeout(timer); seq++; close(); if (clearOnPick) input.value = ""; else input.value = item.label ?? input.value; onPick(item); };
+  async function run() {
+    const q = input.value.trim(); const mine = ++seq;
+    if (!q) return close();
+    const found = await search(q); if (mine !== seq) return;
+    stale = false; items = found; list.replaceChildren();
+    if (!found.length) list.append(el("div", { className: "empty" }, "Nothing found"));
+    found.forEach(it => { const b = el("button", { type: "button", role: "option" }, render(it)); b.onclick = () => pick(it); list.append(b); });
+    list.hidden = false; input.setAttribute("aria-expanded", "true"); active = found.length ? 0 : -1; mark();
+  }
+  input.addEventListener("input", () => { stale = true; clearTimeout(timer); timer = setTimeout(run, 160); input.dispatchEvent(new CustomEvent("typing")); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" && !list.hidden) { active = Math.min(active + 1, items.length - 1); mark(); e.preventDefault(); list.children[active]?.scrollIntoView({ block: "nearest" }); }
+    else if (e.key === "ArrowUp" && !list.hidden) { active = Math.max(active - 1, 0); mark(); e.preventDefault(); list.children[active]?.scrollIntoView({ block: "nearest" }); }
+    else if (e.key === "Enter") {
+      const text = input.value.trim(); if (!text) return;
+      e.preventDefault();
+      if (!stale && !list.hidden && items[active]) return pick(items[active]);
+      // The list is missing or out of date: search for what is actually typed.
+      clearTimeout(timer);
+      run().then(() => { if (stale) return; items[0] ? pick(items[0]) : onNoMatch?.(text); });
+    }
+    else if (e.key === "Escape") close();
+  });
+  document.addEventListener("click", e => { if (!container.contains(e.target)) close(); });
+  return { input, clear() { input.value = ""; close(); }, focus() { input.focus(); }, set(v) { input.value = v; } };
+}
+const setRender = s => [thumb(s.img_url), el("div", {}, el("div", { className: "name" }, s.name), el("div", { className: "small-text" }, `${s.set_num} · ${s.year} · ${fmt(s.num_parts)} parts`))];
+const partRender = p => [thumb(p.img_url), el("div", {}, el("div", { className: "name" }, p.name), el("div", { className: "small-text" }, `${p.part_num}${p.category ? " · " + p.category : ""}`))];
+const searchSets = q => api("/sets?q=" + encodeURIComponent(q)).then(r => r.map(s => ({ ...s, label: s.set_num })));
+const searchParts = q => api("/parts?limit=12&q=" + encodeURIComponent(q)).then(r => r.map(p => ({ ...p, label: p.name })));
+
+/* ---------- colour picker ---------- */
+let COLOURS = [];
+function colourPicker(container, { allowAny = false, onChange }) {
+  let value = allowAny ? null : undefined;
+  const btn = el("button", { type: "button" });
+  btn.setAttribute("aria-haspopup", "true");
+  const pop = el("div", { className: "cp-pop", hidden: true });
+  const filter = el("input", { type: "search", placeholder: "Filter colours", ariaLabel: "Filter colours" });
+  const wrap = el("div", { className: "cp-sw" });
+  pop.append(filter, wrap); container.append(btn, pop);
+  function paint() {
+    const c = COLOURS.find(c => c.id === value);
+    btn.replaceChildren(c ? swatch(c) : el("span", { className: "sw", style: "background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" }), c ? c.name : (allowAny ? "Any colour" : "Choose colour"));
+  }
+  function build() {
+    const q = filter.value.toLowerCase(); wrap.replaceChildren();
+    if (allowAny) { const a = el("button", { type: "button", textContent: "Any", style: "width:auto;border-radius:15px;padding:0 10px" }); a.onclick = () => choose(null); wrap.append(a); }
+    COLOURS.filter(c => c.name.toLowerCase().includes(q)).forEach(c => {
+      const b = el("button", { type: "button", title: c.name }); b.setAttribute("aria-label", c.name); b.setAttribute("aria-pressed", c.id === value);
+      b.style.backgroundColor = "#" + c.rgb; b.onclick = () => choose(c.id); wrap.append(b);
+    });
+  }
+  function choose(v) { value = v; pop.hidden = true; paint(); onChange?.(v); }
+  btn.onclick = () => { pop.hidden = !pop.hidden; if (!pop.hidden) { filter.value = ""; build(); filter.focus(); } };
+  filter.oninput = build;
+  filter.onkeydown = e => { if (e.key === "Escape") { pop.hidden = true; btn.focus(); } if (e.key === "Enter") { e.preventDefault(); const f = COLOURS.find(c => c.name.toLowerCase().includes(filter.value.toLowerCase())); if (f) choose(f.id); } };
+  document.addEventListener("click", e => { if (!container.contains(e.target)) pop.hidden = true; });
+  paint();
+  return { get value() { return value; }, set(v) { value = v; paint(); }, repaint: paint };
+}
+
+/* ---------- adding sets (asks before a duplicate) ---------- */
+function askConfirm(text, okLabel) {
+  const dlg = $("#confirm");
+  $("#confirm-text").textContent = text; $("#confirm-ok").textContent = okLabel;
+  return new Promise(resolve => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
+    dlg.showModal();
+  });
+}
+// Resolves true if the set was added, false if you declined the duplicate.
+async function addSetCopy(setNum, quantity = 1) {
+  try { await api("/collection/sets", { body: { set_num: setNum, quantity } }); return true; }
+  catch (e) {
+    if (e.status !== 409) throw e;
+    const { name, quantity: have } = e.detail;
+    if (!(await askConfirm(`You already own ${name} (×${have}). Add another copy?`, "Add another copy"))) return false;
+    await api("/collection/sets", { body: { set_num: setNum, quantity, allow_duplicate: true } });
+    return true;
+  }
+}
+
+/* ---------- tabs ---------- */
+const TABS = ["check", "mine", "series", "catalogue", "ideas"];
+function show(tab, push = true) {
+  TABS.forEach(t => { $("#tab-" + t).hidden = t !== tab; $(`[data-tab=${t}]`).setAttribute("aria-selected", t === tab); });
+  if (push && !location.hash.startsWith("#" + tab)) history.replaceState(null, "", "#" + tab);
+  if (tab === "mine") loadCollection();
+  if (tab === "series") loadSeriesList();
+  if (tab === "catalogue" && !$("#cat-results").children.length) loadCatalogue(true);
+}
+$("#nav").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) show(b.dataset.tab); });
+
+/* ---------- collection ---------- */
+let setSort = "name";
+try { setSort = localStorage.getItem("setSort") === "number" ? "number" : "name"; } catch {}
+const byText = (a, b) => a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+function sortedSets(sets) {
+  const lead = s => { const n = parseInt(s.set_num, 10); return Number.isNaN(n) ? Infinity : n; };  // "Newark-1" goes last
+  return [...sets].sort(setSort === "number"
+    ? (a, b) => lead(a) - lead(b) || byText(a.set_num, b.set_num)
+    : (a, b) => byText(a.name, b.name) || byText(a.set_num, b.set_num));
+}
+function paintSortButtons() {
+  $("#sort-name").setAttribute("aria-pressed", setSort === "name");
+  $("#sort-number").setAttribute("aria-pressed", setSort === "number");
+}
+async function loadCollection() {
+  const c = await api("/collection");
+  $("#total").replaceChildren("You own ", el("b", {}, fmt(c.total_bricks)), " bricks");
+  $("#sets-count").textContent = c.sets.length ? `(${c.sets.length})` : "";
+  $("#loose-count").textContent = c.loose.length ? `(${c.loose.length} kinds, ${fmt(c.loose.reduce((a, l) => a + l.quantity, 0))} bricks)` : "";
+  const sets = $("#owned-sets");
+  if (!c.sets.length) sets.replaceChildren(el("div", { className: "empty-state" }, "No sets yet. Add the set numbers you have bought above."));
+  else sets.replaceChildren(el("div", { className: "grid" }, sortedSets(c.sets).map(s => {
+    const t = el("div", { className: "tile" + (s.quantity > 1 ? " dup" : ""), title: s.quantity > 1 ? `You own ${s.quantity} copies of this set` : "" });
+    const minus = el("button", { type: "button", textContent: "−", ariaLabel: "Remove one copy" }); minus.onclick = async () => { await api(`/collection/sets/${s.set_num}`, { method: "DELETE" }); loadCollection(); };
+    const plus = el("button", { type: "button", textContent: "+", ariaLabel: "Add one copy" }); plus.onclick = async () => { if (await addSetCopy(s.set_num)) loadCollection(); };
+    const check = el("button", { type: "button", className: "btn small ghost", textContent: "Check" }); check.onclick = () => openCheck(s.set_num);
+    t.append(el("img", { src: s.img_url || "", alt: "", loading: "lazy" }), el("div", { className: "name" }, s.name),
+      el("div", { className: "small-text" }, `${s.set_num} · ${fmt(s.num_parts)} parts`),
+      el("div", { className: "row mini", style: "justify-content:space-between" }, el("span", { className: "qty" }, minus, el("b", {}, "×" + s.quantity), plus), check));
+    return t;
+  })));
+  const loose = $("#loose-list");
+  if (!c.loose.length) { loose.replaceChildren(el("div", { className: "empty-state" }, "No loose bricks yet.")); return; }
+  const tbody = el("tbody", {}, c.loose.map(l => {
+    const q = el("input", { type: "number", min: 0, value: l.quantity, ariaLabel: `Quantity of ${l.part_name}, ${l.color_name}` });
+    q.onchange = async () => { await api(`/collection/loose/${encodeURIComponent(l.part_num)}/${l.color_id}`, { method: "PUT", body: { quantity: +q.value || 0 } }); loadCollection(); };
+    const del = el("button", { type: "button", className: "btn small ghost", textContent: "Remove", ariaLabel: `Remove ${l.part_name}` });
+    del.onclick = async () => { await api(`/collection/loose/${encodeURIComponent(l.part_num)}/${l.color_id}`, { method: "PUT", body: { quantity: 0 } }); loadCollection(); toast("Removed"); };
+    return el("tr", {}, el("td", {}, el("div", { className: "cell" }, thumb(l.img_url), el("div", {}, el("div", { className: "name" }, l.part_name), el("div", { className: "small-text" }, l.part_num)))),
+      el("td", {}, el("span", { className: "cell" }, swatch(l), l.color_name)), el("td", { className: "num" }, q), el("td", {}, del));
+  }));
+  loose.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Part"), el("th", {}, "Colour"), el("th", { className: "num" }, "Qty"), el("th"))), tbody));
+}
+
+let pickedSet = null, pickedPart = null, looseColour;
+function initMine() {
+  paintSortButtons();
+  for (const [id, mode] of [["#sort-name", "name"], ["#sort-number", "number"]]) {
+    $(id).onclick = () => { setSort = mode; try { localStorage.setItem("setSort", mode); } catch {} paintSortButtons(); loadCollection(); };
+  }
+  const sf = typeahead($("#addset-field"), { placeholder: "Set number or name, e.g. 75192", label: "Set to add", search: searchSets, render: setRender, onPick: s => { pickedSet = s; $("#addset-btn").disabled = false; $("#addset-qty").focus(); }, onNoMatch: () => $("#addset-btn").click() });
+  sf.input.addEventListener("typing", () => { pickedSet = null; $("#addset-btn").disabled = !sf.input.value.trim(); });
+  async function addSet() {
+    const typed = sf.input.value.trim();
+    const setNum = pickedSet?.set_num ?? typed;
+    if (!setNum) return;
+    try {
+      if (!(await addSetCopy(setNum, +$("#addset-qty").value || 1))) return;  // declined: keep what was typed
+    } catch (e) {
+      toast(e.status === 404 ? `No set called "${setNum}". Try the number, like 75192.` : e.message); return;
+    }
+    toast(`Added ${pickedSet?.name ?? "set " + setNum}`); pickedSet = null; sf.clear(); $("#addset-qty").value = 1; $("#addset-btn").disabled = true; sf.focus(); loadCollection();
+  }
+  $("#addset-btn").onclick = addSet;
+  $("#addset-qty").onkeydown = e => { if (e.key === "Enter") addSet(); };
+
+  const pf = typeahead($("#loose-field"), { placeholder: "Search a part: “brick 2 x 4”, “3001”…", label: "Part to add", search: searchParts, render: partRender, onPick: p => { pickedPart = p; refreshLoose(); looseColour.value == null ? $("#loose-colour button").focus() : $("#loose-qty").select(); } });
+  pf.input.addEventListener("typing", () => { pickedPart = null; refreshLoose(); });
+  looseColour = colourPicker($("#loose-colour"), { onChange: () => { refreshLoose(); $("#loose-qty").select(); } });
+  const refreshLoose = () => $("#loose-btn").disabled = !(pickedPart && looseColour.value != null);
+  async function addLoose() {
+    if ($("#loose-btn").disabled) return;
+    const qty = +$("#loose-qty").value || 1;
+    await api("/collection/loose", { body: { part_num: pickedPart.part_num, color_id: looseColour.value, quantity: qty } });
+    toast(`Added ${qty} × ${pickedPart.name}`); pickedPart = null; pf.clear(); $("#loose-qty").value = 1; refreshLoose(); pf.focus(); loadCollection();
+  }
+  $("#loose-btn").onclick = addLoose;
+  $("#loose-qty").onkeydown = e => { if (e.key === "Enter") addLoose(); };
+}
+
+/* ---------- check ---------- */
+let currentCheck = null;
+const spareOnly = () => $("#spare-only").checked;
+const spareQuery = () => `&loose_only=${spareOnly()}`;
+async function spareHint() {
+  const c = await api("/collection");
+  $("#spare-hint").textContent = spareOnly() ? (c.loose_total ? `Counting ${fmt(c.loose_total)} spare bricks instead of ${fmt(c.total_bricks)}.` : "You have no spare bricks yet. Add some in My bricks.") : "";
+  return c;
+}
+function openCheck(setNum) { show("check"); history.replaceState(null, "", "#check/" + setNum); checkField.set(setNum); runCheck(setNum); }
+let lastCheckSet = null, checkSeq = 0;
+async function runCheck(setNum) {
+  const out = $("#check-result"), mine = ++checkSeq;
+  lastCheckSet = setNum;
+  try {
+    const r = await api(`/check/${encodeURIComponent(setNum)}?ignore_colour=${$("#ignore-colour").checked}${spareQuery()}`);
+    if (mine !== checkSeq) return;  // a newer check has started; drop this stale answer
+    currentCheck = r; history.replaceState(null, "", "#check/" + r.set.set_num);
+    const cls = r.buildable ? "good" : r.completion >= .75 ? "warn" : r.completion >= .4 ? "warn" : "bad";
+    const verdict = r.buildable ? "Yes, you can build it." : `You can build ${pct(r.completion)} of it.`;
+    const head = el("div", { className: "card result" },
+      el("img", { src: r.set.img_url || "", alt: r.set.name }),
+      el("div", {}, el("div", { className: "small-text" }, `${r.set.set_num} · ${r.set.year}`), el("h2", { style: "font-size:20px;margin:0" }, r.set.name),
+        el("div", { className: "verdict " + cls }, verdict),
+        el("div", { className: "progress " + cls, role: "progressbar", ariaValueNow: Math.floor(r.completion * 100) }, el("div", { style: `width:${Math.max(r.completion * 100, 1)}%` })),
+        el("p", { className: "muted", style: "margin:8px 0 0" }, r.buildable ? `All ${fmt(r.required_total)} bricks are in your collection.` : `You have ${fmt(r.required_total - r.missing_total)} of ${fmt(r.required_total)} bricks. Missing ${fmt(r.missing_total)} across ${fmt(r.missing.length)} kinds.`)));
+    const parts = [head];
+    if (!r.buildable) {
+      const csv = el("button", { className: "btn ghost small", type: "button", textContent: "Download missing list (CSV)" }); csv.onclick = downloadMissing;
+      const shown = r.missing.slice(0, 200);
+      parts.push(el("div", { className: "card" }, el("div", { className: "row", style: "justify-content:space-between;margin-bottom:10px" }, el("h2", { style: "margin:0" }, "What is missing"), csv),
+        el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Part"), el("th", {}, "Colour"), el("th", { className: "num hide-sm" }, "Needed"), el("th", { className: "num hide-sm" }, "Have"), el("th", { className: "num" }, "Missing"))),
+          el("tbody", {}, shown.map(m => el("tr", {}, el("td", {}, el("div", { className: "cell" }, thumb(m.img_url), el("div", {}, el("div", { className: "name" }, m.part_name), el("div", { className: "small-text" }, m.part_num)))),
+            el("td", {}, el("span", { className: "cell" }, swatch(m), m.color_name)), el("td", { className: "num hide-sm" }, m.needed), el("td", { className: "num hide-sm" }, m.have), el("td", { className: "num short" }, m.short))))),
+        r.missing.length > shown.length ? el("p", { className: "muted" }, `Showing the ${shown.length} biggest gaps of ${fmt(r.missing.length)}. The CSV has them all.`) : null));
+    }
+    const add = el("button", { className: "btn ghost", type: "button", textContent: "I own this set: add it to my bricks" }); add.onclick = async () => { if (!(await addSetCopy(r.set.set_num))) return; toast("Added to your bricks"); runCheck(r.set.set_num); loadCollection(); };
+    parts.push(el("div", {}, add));
+    out.replaceChildren(...parts);
+  } catch (e) { if (mine !== checkSeq) return; out.replaceChildren(el("div", { className: "card empty-state" }, e.status === 404 ? "I could not find that set. Try the number with its suffix, like 75192-1." : "Something went wrong: " + e.message)); }
+}
+function downloadMissing() {
+  const rows = [["part_num", "part_name", "color_id", "color_name", "missing"], ...currentCheck.missing.map(m => [m.part_num, m.part_name, m.color_id, m.color_name, m.short])];
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: `missing-${currentCheck.set.set_num}.csv` }); a.click();
+}
+let checkField;
+function initCheck() {
+  checkField = typeahead($("#check-field"), { placeholder: "Set number or name, e.g. 75192 or Millennium Falcon", label: "Set to check", search: searchSets, render: setRender, onPick: s => runCheck(s.set_num), onNoMatch: text => runCheck(text) });
+  $("#ignore-colour").onchange = () => lastCheckSet && runCheck(lastCheckSet);
+  try { $("#spare-only").checked = localStorage.getItem("spareOnly") === "1"; } catch {}
+  spareHint();
+  $("#spare-only").onchange = () => {
+    try { localStorage.setItem("spareOnly", spareOnly() ? "1" : "0"); } catch {}
+    spareHint();
+    lastCheckSet && runCheck(lastCheckSet);
+    $("#find-result").replaceChildren(); $("#full-result").replaceChildren();
+  };
+  $("#find-btn").onclick = findClosest;
+  $("#full-btn").onclick = showFullList;
+}
+let fullRows = [], fullShown = 0;
+async function showFullList() {
+  const btn = $("#full-btn"), out = $("#full-result"), min = $("#full-min").value;
+  btn.disabled = true; btn.textContent = "Searching…";
+  out.replaceChildren(el("div", { className: "card empty-state" }, "Comparing your bricks against 28,000 sets…"));
+  try {
+    fullRows = await api(`/discover?min_completion=${min}&min_parts=100&min_kinds=15&limit=100000&exclude_owned=true${spareQuery()}`);
+    fullShown = 0; renderFull(true);
+  } catch (e) { out.replaceChildren(el("div", { className: "card empty-state" }, "Something went wrong: " + e.message)); }
+  finally { btn.disabled = false; btn.textContent = "Full list"; }
+}
+function renderFull(first) {
+  const out = $("#full-result"), PAGE = 100;
+  if (!fullRows.length) { out.replaceChildren(el("div", { className: "card empty-state" }, spareOnly() ? "No sets reach that with your spare bricks. Lower the percentage, or add loose bricks." : "No sets that complete. Lower the percentage.")); return; }
+  if (first) {
+    const csv = el("button", { className: "btn ghost small", type: "button", textContent: "Download CSV" });
+    csv.onclick = () => { const lines = [["set_num", "name", "year", "bricks", "missing", "completion"], ...fullRows.map(r => [r.set_num, r.name, r.year, r.required, r.required - r.have, (r.completion * 100).toFixed(1)])];
+      const body = lines.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      el("a", { href: URL.createObjectURL(new Blob([body], { type: "text/csv" })), download: "closest-sets.csv" }).click(); };
+    const more = el("button", { className: "btn ghost", type: "button", id: "full-more" }); more.onclick = () => renderFull(false);
+    out.replaceChildren(el("div", { className: "card" },
+      el("div", { className: "row", style: "justify-content:space-between;margin-bottom:10px" }, el("h2", { style: "margin:0" }, `${fmt(fullRows.length)} sets, closest first`), csv),
+      el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Set"), el("th", { className: "num hide-sm" }, "Year"), el("th", { className: "num hide-sm" }, "Bricks"), el("th", { className: "num" }, "Missing"), el("th", { className: "num" }, "Done"))), el("tbody", { id: "full-body" })),
+      el("div", { className: "row", style: "justify-content:center;margin-top:12px" }, more)));
+  }
+  const body = $("#full-body");
+  fullRows.slice(fullShown, fullShown + PAGE).forEach(r => {
+    const tr = el("tr", { style: "cursor:pointer" }, el("td", {}, el("div", { className: "cell" }, thumb(r.img_url), el("div", {}, el("div", { className: "name" }, r.name), el("div", { className: "small-text" }, r.set_num)))),
+      el("td", { className: "num hide-sm" }, r.year), el("td", { className: "num hide-sm" }, fmt(r.required)), el("td", { className: "num short" }, fmt(r.required - r.have)), el("td", { className: "num" }, pct(r.completion)));
+    tr.onclick = () => openCheck(r.set_num); body.append(tr);
+  });
+  fullShown = Math.min(fullShown + PAGE, fullRows.length);
+  const more = $("#full-more"); more.hidden = fullShown >= fullRows.length;
+  more.textContent = `Show more (${fmt(fullRows.length - fullShown)} left)`;
+}
+async function findClosest() {
+  const btn = $("#find-btn"), out = $("#find-result");
+  btn.disabled = true; btn.textContent = "Searching…";
+  out.replaceChildren(el("div", { className: "card empty-state" }, "Comparing your bricks against 28,000 sets…"));
+  try {
+    const rows = await api("/discover?min_completion=0.01&min_parts=100&min_kinds=15&limit=5&exclude_owned=true" + spareQuery());
+    if (!rows.length) { out.replaceChildren(el("div", { className: "card empty-state" }, spareOnly() ? "No set matches your spare bricks yet. Add loose bricks in My bricks, or untick the option." : "No set matches yet. Add some sets or loose bricks in My bricks first.")); return; }
+    out.replaceChildren(el("div", { className: "card" }, el("h2", {}, "Closest sets you could build"),
+      el("div", {}, rows.map(r => {
+        const missing = r.required - r.have, cls = missing === 0 ? "good" : r.completion >= .6 ? "warn" : "bad";
+        const go = el("button", { type: "button", className: "btn ghost small", textContent: "Details" }); go.onclick = () => openCheck(r.set_num);
+        return el("div", { className: "row", style: "padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap" },
+          el("img", { className: "thumb", src: r.img_url || "", alt: "", style: "width:72px;height:56px" }),
+          el("div", { style: "flex:1;min-width:0" }, el("div", { className: "name" }, r.name), el("div", { className: "small-text" }, `${r.set_num} · ${r.year} · ${fmt(r.required)} bricks`),
+            el("div", { className: "progress " + cls, style: "margin-top:6px;height:8px" }, el("div", { style: `width:${Math.max(r.completion * 100, 1)}%` }))),
+          el("div", { style: "text-align:right;white-space:nowrap" }, el("div", { className: "verdict " + cls, style: "font-size:18px;margin:0" }, missing === 0 ? "Complete" : `${fmt(missing)} missing`), el("div", { className: "small-text" }, pct(r.completion) + " complete")), go);
+      }))));
+  } catch (e) { out.replaceChildren(el("div", { className: "card empty-state" }, "Something went wrong: " + e.message)); }
+  finally { btn.disabled = false; btn.textContent = "Search"; }
+}
+
+/* ---------- catalogue ---------- */
+let catOffset = 0, catColour, catSeq = 0;
+async function loadCatalogue(reset) {
+  if (reset) { catOffset = 0; $("#cat-results").replaceChildren(); }
+  const mine = ++catSeq;
+  const p = new URLSearchParams({ q: $("#cat-q").value, limit: 60, offset: catOffset });
+  if ($("#cat-category").value) p.set("category", $("#cat-category").value);
+  if (catColour.value != null) p.set("color", catColour.value);
+  const rows = await api("/parts?" + p); if (mine !== catSeq) return;
+  const grid = $("#cat-results");
+  rows.forEach(r => {
+    const t = el("button", { className: "tile", type: "button" }, el("img", { src: r.img_url || "", alt: "", loading: "lazy" }), el("div", { className: "name" }, r.name), el("div", { className: "small-text" }, `${r.part_num}${r.category ? " · " + r.category : ""}`));
+    t.onclick = () => openPick(r); grid.append(t);
+  });
+  catOffset += rows.length; $("#cat-more").hidden = rows.length < 60;
+  $("#cat-status").textContent = grid.children.length ? "" : "No parts match those filters.";
+}
+let pickDialogPart, pickColour;
+function openPick(part) {
+  pickDialogPart = part; $("#pick-title").textContent = part.name; $("#pick-num").textContent = part.part_num; $("#pick-img").src = part.img_url || ""; $("#pick-qty").value = 1;
+  if (catColour.value != null) pickColour.set(catColour.value); $("#pick-dialog").showModal(); $("#pick-qty").select();
+}
+function initCatalogue() {
+  catColour = colourPicker($("#cat-colour"), { allowAny: true, onChange: () => loadCatalogue(true) });
+  let t; $("#cat-q").oninput = () => { clearTimeout(t); t = setTimeout(() => loadCatalogue(true), 220); };
+  $("#cat-category").onchange = () => loadCatalogue(true);
+  $("#cat-more").onclick = () => loadCatalogue(false);
+  $("#cat-clear").onclick = () => { $("#cat-q").value = ""; $("#cat-category").value = ""; catColour.set(null); loadCatalogue(true); };
+  pickColour = colourPicker($("#pick-colour"), {});
+  $("#pick-form").onsubmit = async e => {
+    if (e.submitter?.value !== "ok") return;
+    if (pickColour.value == null) { e.preventDefault(); toast("Choose a colour first"); return; }
+    const qty = +$("#pick-qty").value || 1;
+    await api("/collection/loose", { body: { part_num: pickDialogPart.part_num, color_id: pickColour.value, quantity: qty } });
+    toast(`Added ${qty} × ${pickDialogPart.name}`); loadCollection();
+  };
+}
+
+/* ---------- series ---------- */
+let seriesId = null, seriesData = null, seriesShown = 0, seriesFilter = "all";
+const SERIES_PAGE = 120;
+async function refreshTotal() {
+  const c = await api("/collection");
+  $("#total").replaceChildren("You own ", el("b", {}, fmt(c.total_bricks)), " bricks");
+}
+async function loadSeriesList() {
+  const list = await api("/series"), box = $("#series-list");
+  if (!list.length) { box.replaceChildren(el("div", { className: "card empty-state", style: "grid-column:1/-1" }, "Add some sets in My bricks and their series will appear here.")); return; }
+  box.replaceChildren(...list.map(sr => {
+    const b = el("button", { type: "button", className: "series-card" }, el("div", { className: "name" }, sr.name),
+      el("div", { className: "small-text" }, `${fmt(sr.owned)} of ${fmt(sr.total)} sets`),
+      el("div", { className: "progress" }, el("div", { style: `width:${Math.max(sr.owned / sr.total * 100, 2)}%` })));
+    b.setAttribute("aria-pressed", sr.id === seriesId); b.onclick = () => openSeries(sr.id); return b;
+  }));
+}
+async function openSeries(id, keepFilters = false) {
+  const fresh = id !== seriesId; seriesId = id;
+  history.replaceState(null, "", "#series/" + id);
+  const theme = keepFilters || !fresh ? $("#series-theme").value : "";
+  const params = new URLSearchParams({ include_empty: $("#series-empty").checked });
+  if (theme) params.set("theme", theme);
+  seriesData = await api(`/series/${id}/sets?${params}`);
+  if (fresh) { seriesFilter = "all"; $("#series-q").value = ""; $("#series-theme").value = ""; }
+  const sel = $("#series-theme");
+  sel.replaceChildren(el("option", { value: "", textContent: "All sub-themes" }), ...seriesData.themes.map(t => el("option", { value: t.id, textContent: `${t.path} (${t.owned}/${t.total})` })));
+  sel.value = fresh ? "" : theme;
+  $("#series-detail").hidden = false;
+  loadSeriesList(); renderSeries(true);
+}
+function renderSeries(reset) {
+  const { series, sets } = seriesData, grid = $("#series-grid");
+  const owned = sets.filter(s => s.owned > 0).length;
+  $("#series-title").textContent = series.name;
+  $("#series-summary").textContent = `You own ${fmt(owned)} of ${fmt(sets.length)} sets (${pct(sets.length ? owned / sets.length : 0)}). ${fmt(sets.length - owned)} to go.`;
+  $("#series-bar").className = "progress " + (owned === sets.length ? "good" : "warn");
+  $("#series-bar div").style.width = Math.max(sets.length ? owned / sets.length * 100 : 0, 1) + "%";
+  document.querySelectorAll("[data-show]").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === seriesFilter));
+  const q = $("#series-q").value.trim().toLowerCase(), sort = $("#series-sort").value;
+  const lead = x => { const n = parseInt(x.set_num, 10); return Number.isNaN(n) ? Infinity : n; };
+  const rows = sets.filter(s => (seriesFilter === "all" || (seriesFilter === "owned") === s.owned > 0) && (!q || (s.name + " " + s.set_num).toLowerCase().includes(q)))
+    .sort({ new: (a, b) => b.year - a.year || byText(b.set_num, a.set_num), old: (a, b) => a.year - b.year || byText(a.set_num, b.set_num),
+      number: (a, b) => lead(a) - lead(b) || byText(a.set_num, b.set_num), name: (a, b) => byText(a.name, b.name) }[sort]);
+  if (reset) { seriesShown = 0; grid.replaceChildren(); }
+  rows.slice(seriesShown, seriesShown + SERIES_PAGE).forEach(s => grid.append(seriesTile(s)));
+  seriesShown = Math.min(seriesShown + SERIES_PAGE, rows.length);
+  seriesRows = rows;
+  const more = $("#series-more"); more.hidden = seriesShown >= rows.length; more.textContent = `Show more (${fmt(rows.length - seriesShown)} left)`;
+  if (!rows.length && reset) grid.append(el("div", { className: "empty-state", style: "grid-column:1/-1" }, "No sets match."));
+}
+let seriesRows = [];
+function seriesTile(s) {
+  const have = s.owned > 0, t = el("div", { className: "tile" + (have ? "" : " missing") + (s.owned > 1 ? " dup" : ""), title: s.owned > 1 ? `You own ${s.owned} copies of this set` : "" });
+  const check = el("button", { type: "button", className: "btn small ghost", textContent: "Check" }); check.onclick = () => openCheck(s.set_num);
+  const acts = el("div", { className: "row mini", style: "gap:6px" }, check);
+  if (!have) {
+    const add = el("button", { type: "button", className: "btn small", textContent: "I own it", ariaLabel: `Add ${s.name} to my bricks` });
+    add.onclick = async () => { add.disabled = true; if (!(await addSetCopy(s.set_num))) { add.disabled = false; return; } toast(`Added ${s.name}`); refreshTotal(); openSeries(seriesId, true); };
+    acts.prepend(add);
+  }
+  t.append(...[el("img", { src: s.img_url || "", alt: `${s.name} (${s.set_num})`, loading: "lazy" }), have ? el("span", { className: "badge" }, s.owned > 1 ? `Owned ×${s.owned}` : "Owned") : null,
+    el("div", { className: "name" }, s.name), el("div", { className: "small-text" }, `${s.set_num} · ${s.year} · ${fmt(s.num_parts)} parts`),
+    s.theme.includes(" / ") ? el("div", { className: "small-text" }, s.theme.split(" / ").slice(1).join(" / ")) : null, acts].filter(Boolean));  // append(null) would print the word "null"
+  return t;
+}
+function initSeries() {
+  document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { seriesFilter = b.dataset.show; renderSeries(true); });
+  $("#series-sort").onchange = () => renderSeries(true);
+  let tq; $("#series-q").oninput = () => { clearTimeout(tq); tq = setTimeout(() => renderSeries(true), 150); };
+  $("#series-theme").onchange = () => openSeries(seriesId, true);
+  $("#series-empty").onchange = () => openSeries(seriesId, true);
+  $("#series-more").onclick = () => { const before = seriesShown; seriesRows.slice(before, before + SERIES_PAGE).forEach(s => $("#series-grid").append(seriesTile(s))); seriesShown = Math.min(before + SERIES_PAGE, seriesRows.length); const m = $("#series-more"); m.hidden = seriesShown >= seriesRows.length; m.textContent = `Show more (${fmt(seriesRows.length - seriesShown)} left)`; };
+}
+
+/* ---------- ideas ---------- */
+function initIdeas() {
+  $("#ideas-min").oninput = () => $("#ideas-min-label").textContent = $("#ideas-min").value + "%";
+  $("#ideas-go").onclick = async () => {
+    const out = $("#ideas-results"); out.replaceChildren(el("div", { className: "empty-state" }, "Comparing against 28,000 sets…"));
+    const rows = await api(`/discover?min_completion=${$("#ideas-min").value / 100}&limit=80&exclude_owned=${!$("#ideas-owned").checked}`);
+    if (!rows.length) return out.replaceChildren(el("div", { className: "card empty-state" }, "Nothing that close yet. Add more sets or bricks, or lower the threshold."));
+    out.replaceChildren(el("div", { className: "grid" }, rows.map(r => {
+      const cls = r.completion >= 1 ? "good" : r.completion >= .6 ? "warn" : "bad";
+      const t = el("button", { className: "tile", type: "button" }, el("img", { src: r.img_url || "", alt: "", loading: "lazy" }), el("div", { className: "name" }, r.name),
+        el("div", { className: "small-text" }, `${r.set_num} · ${r.year} · ${fmt(r.required)} parts`),
+        el("div", { className: "progress " + cls }, el("div", { style: `width:${r.completion * 100}%` })), el("div", { className: "small-text" }, `${pct(r.completion)} · missing ${fmt(r.required - r.have)}`));
+      t.onclick = () => openCheck(r.set_num); return t;
+    })));
+  };
+}
+
+/* ---------- picture zoom ---------- */
+(function () {
+  const dlg = $("#zoom"), big = $("img", dlg);
+  // Capture phase: zoom the picture instead of triggering the card or suggestion it sits in.
+  document.addEventListener("click", e => {
+    const img = e.target.closest?.('img[src*="/media/sets/"]');
+    if (!img || dlg.contains(img)) return;
+    e.preventDefault(); e.stopPropagation();
+    big.src = img.currentSrc || img.src; big.alt = img.alt || "";
+    dlg.showModal();
+  }, true);
+  dlg.addEventListener("click", () => dlg.close());  // click anywhere (picture, backdrop, ×) closes
+})();
+
+/* ---------- boot ---------- */
+(async function () {
+  [COLOURS] = await Promise.all([api("/colors"), api("/categories").then(cs => cs.forEach(c => $("#cat-category").append(el("option", { value: c.id, textContent: c.name }))))]);
+  initCheck(); initMine(); initCatalogue(); initIdeas(); initSeries();
+  api("/collection").then(c => $("#total").replaceChildren("You own ", el("b", {}, fmt(c.total_bricks)), " bricks"));
+  const [tab, arg] = location.hash.slice(1).split("/");
+  show(TABS.includes(tab) ? tab : "check", false);
+  if (tab === "check" && arg) { checkField.set(arg); runCheck(arg); }
+  if (tab === "series" && arg) openSeries(+arg);
+})();
+</script>
+</body>
+</html>
