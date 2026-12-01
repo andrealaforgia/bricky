@@ -64,10 +64,11 @@ def create_app(conn: sqlite3.Connection) -> FastAPI:
             lines.append(line)
         return lines
 
+    colour_list = store.colours(conn)  # a slow scan, and the catalogue never changes while running
+
     @app.get("/api/colors")
     def colors():
-        return rows(conn.execute(
-            "SELECT id, name, rgb, is_trans FROM colors WHERE id >= 0 ORDER BY name"))
+        return colour_list
 
     @app.get("/api/categories")
     def categories():

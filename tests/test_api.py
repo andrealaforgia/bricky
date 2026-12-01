@@ -16,7 +16,9 @@ def client(tmp_path):
 
 
 def test_lookup_endpoints(client):
-    assert {c["name"] for c in client.get("/api/colors").json()} == {"Red", "Blue"}
+    colours = client.get("/api/colors").json()
+    assert {c["name"] for c in colours} == {"Red", "Blue"}
+    assert all(c["featured"] for c in colours)
     assert {c["name"] for c in client.get("/api/categories").json()} == {"Bricks", "Plates"}
     assert client.get("/api/sets", params={"q": "tiny"}).json()[0]["set_num"] == "1000-1"
     parts = client.get("/api/parts", params={"q": "2 x 4"}).json()

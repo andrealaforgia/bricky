@@ -396,3 +396,20 @@ def series_themes(conn, root_id: int, include_empty: bool = False):
         "GROUP BY t.id ORDER BY t.path",
         (root_id,),
     ).fetchall()
+
+
+COLOURS_SQL = """
+    SELECT c.id, c.name, c.rgb, c.is_trans,
+           c.is_trans OR COALESCE(u.last_year >= (SELECT MAX(s.year) FROM sets s
+                                    WHERE EXISTS (SELECT 1 FROM set_parts sp WHERE sp.set_num = s.set_num)) - 1,
+                    0) AS featured
+    FROM colors c
+    LEFT JOIN (SELECT sp.color_id, MAX(s.year) AS last_year
+               FROM set_parts sp JOIN sets s USING (set_num) GROUP BY sp.color_id) u
+         ON u.color_id = c.id
+    WHERE c.id >= 0 ORDER BY c.name"""
+
+
+def colours(conn) -> list[dict]:
+    """Colours with a `featured` flag: transparent, or used by a set from the last two catalogue years."""
+    return [{**dict(r), "featured": bool(r["featured"])} for r in conn.execute(COLOURS_SQL)]

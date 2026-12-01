@@ -365,6 +365,8 @@ const searchParts = q => api("/parts?limit=12&q=" + encodeURIComponent(q)).then(
 
 /* ---------- colour picker ---------- */
 let COLOURS = [];
+let showRetired = false;
+try { showRetired = localStorage.getItem("showRetired") === "1"; } catch {}
 function colourPicker(container, { allowAny = false, onChange }) {
   let value = allowAny ? null : undefined;
   const btn = el("button", { type: "button" });
@@ -372,7 +374,11 @@ function colourPicker(container, { allowAny = false, onChange }) {
   const pop = el("div", { className: "cp-pop", hidden: true });
   const filter = el("input", { type: "search", placeholder: "Filter colours", ariaLabel: "Filter colours" });
   const wrap = el("div", { className: "cp-sw" });
-  pop.append(filter, wrap); container.append(btn, pop);
+  const retired = el("input", { type: "checkbox", checked: showRetired });
+  const retiredLabel = el("label", { className: "small-text", style: "display:flex;gap:6px;align-items:center;margin-top:6px" }, retired, "Show retired colours");
+  const hint = el("div", { className: "small-text", hidden: true });
+  pop.append(filter, retiredLabel, hint, wrap); container.append(btn, pop);
+  const visible = () => COLOURS.filter(c => (showRetired || c.featured || c.id === value) && c.name.toLowerCase().includes(filter.value.toLowerCase()));
   function paint() {
     const c = COLOURS.find(c => c.id === value);
     btn.replaceChildren(c ? swatch(c) : el("span", { className: "sw", style: "background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" }), c ? c.name : (allowAny ? "Any colour" : "Choose colour"));
@@ -380,15 +386,18 @@ function colourPicker(container, { allowAny = false, onChange }) {
   function build() {
     const q = filter.value.toLowerCase(); wrap.replaceChildren();
     if (allowAny) { const a = el("button", { type: "button", textContent: "Any", style: "width:auto;border-radius:15px;padding:0 10px" }); a.onclick = () => choose(null); wrap.append(a); }
-    COLOURS.filter(c => c.name.toLowerCase().includes(q)).forEach(c => {
+    hint.hidden = !(!showRetired && !visible().length && COLOURS.some(c => c.name.toLowerCase().includes(q)));
+    hint.textContent = "Only retired colours match. Tick “Show retired colours”.";
+    visible().forEach(c => {
       const b = el("button", { type: "button", title: c.name }); b.setAttribute("aria-label", c.name); b.setAttribute("aria-pressed", c.id === value);
       b.style.backgroundColor = "#" + c.rgb; b.onclick = () => choose(c.id); wrap.append(b);
     });
   }
   function choose(v) { value = v; pop.hidden = true; paint(); onChange?.(v); }
-  btn.onclick = () => { pop.hidden = !pop.hidden; if (!pop.hidden) { filter.value = ""; build(); filter.focus(); } };
+  btn.onclick = () => { pop.hidden = !pop.hidden; if (!pop.hidden) { filter.value = ""; retired.checked = showRetired; build(); filter.focus(); } };
   filter.oninput = build;
-  filter.onkeydown = e => { if (e.key === "Escape") { pop.hidden = true; btn.focus(); } if (e.key === "Enter") { e.preventDefault(); const f = COLOURS.find(c => c.name.toLowerCase().includes(filter.value.toLowerCase())); if (f) choose(f.id); } };
+  retired.onchange = () => { showRetired = retired.checked; try { localStorage.setItem("showRetired", showRetired ? "1" : "0"); } catch {} build(); };
+  filter.onkeydown = e => { if (e.key === "Escape") { pop.hidden = true; btn.focus(); } if (e.key === "Enter") { e.preventDefault(); const f = visible()[0]; if (f) choose(f.id); } };
   document.addEventListener("click", e => { if (!container.contains(e.target)) pop.hidden = true; });
   paint();
   return { get value() { return value; }, set(v) { value = v; paint(); }, repaint: paint };

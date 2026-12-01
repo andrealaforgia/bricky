@@ -212,3 +212,17 @@ def test_series_themes_lists_sub_themes_with_counts(conn):
 
     assert [(r["path"], r["owned"], r["total"]) for r in store.series_themes(conn, 1)] == [
         ("Technic", 0, 1), ("Technic / Competition", 1, 1)]
+
+
+def test_colours_are_featured_when_recent_or_transparent(conn):
+    conn.executemany("INSERT INTO colors VALUES (?,?,?,?)",
+                     [(9, "Old Grey", "999999", 0), (10, "Never Used", "123456", 0),
+                      (11, "Old Trans", "AABBCC", 1)])
+    conn.execute("INSERT INTO sets (set_num, name, year, theme_id, num_parts) "
+                 "VALUES ('5000-1', 'Ancient', 2005, 1, 1)")
+    conn.execute("INSERT INTO set_parts VALUES ('5000-1', '3001', 9, 1)")
+
+    featured = {c["name"]: c["featured"] for c in store.colours(conn)}
+
+    assert featured == {"Red": True, "Blue": True, "Old Trans": True,
+                        "Old Grey": False, "Never Used": False}
