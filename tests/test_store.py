@@ -226,3 +226,41 @@ def test_colours_are_featured_when_recent_or_transparent(conn):
 
     assert featured == {"Red": True, "Blue": True, "Old Trans": True,
                         "Old Grey": False, "Never Used": False}
+
+
+def test_owned_sets_are_original_until_marked_otherwise(conn):
+    store.add_owned_set(conn, "1000")
+    assert store.is_original(conn, "1000") is True
+
+    store.set_original(conn, "1000", False)
+    assert store.is_original(conn, "1000") is False
+    assert store.owned_inventory(conn) == Counter({("3001", 4): 2, ("3024", 1): 3})  # bricks still count
+
+    store.set_original(conn, "1000", True)
+    assert store.is_original(conn, "1000") is True
+
+
+def test_marking_a_set_you_do_not_own_is_rejected(conn):
+    with pytest.raises(store.NotOwned):
+        store.set_original(conn, "1000", False)
+
+
+def test_adding_another_copy_keeps_the_not_original_mark(conn):
+    store.add_owned_set(conn, "1000")
+    store.set_original(conn, "1000", False)
+    store.add_owned_set(conn, "1000")
+
+    assert store.is_original(conn, "1000") is False
+
+
+def test_a_database_from_before_the_flag_existed_is_upgraded_without_losing_sets(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.executescript("CREATE TABLE owned_sets (set_num TEXT PRIMARY KEY, quantity INTEGER NOT NULL);"
+                      "INSERT INTO owned_sets VALUES ('1000-1', 3);")
+    old.commit(); old.close()
+
+    c = store.connect(path)
+
+    assert [tuple(r) for r in c.execute("SELECT set_num, quantity, original FROM owned_sets")] == [("1000-1", 3, 1)]

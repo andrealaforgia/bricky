@@ -120,3 +120,18 @@ def test_adding_a_set_already_owned_needs_explicit_confirmation(client):
 
 def test_a_new_set_never_needs_confirmation_even_with_several_copies(client):
     assert client.post("/api/collection/sets", json={"set_num": "1000", "quantity": 2}).status_code == 200
+
+
+def test_a_set_can_be_marked_as_not_original_and_back(client):
+    client.post("/api/collection/sets", json={"set_num": "1000"})
+    assert client.get("/api/collection").json()["sets"][0]["original"] is True
+
+    assert client.put("/api/collection/sets/1000-1", json={"original": False}).status_code == 200
+    assert client.get("/api/collection").json()["sets"][0]["original"] is False
+
+    client.put("/api/collection/sets/1000-1", json={"original": True})
+    assert client.get("/api/collection").json()["sets"][0]["original"] is True
+
+
+def test_marking_a_set_that_is_not_owned_is_a_404(client):
+    assert client.put("/api/collection/sets/1000-1", json={"original": False}).status_code == 404

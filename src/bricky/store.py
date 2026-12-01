@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS set_parts (
     part_num TEXT NOT NULL, color_id INTEGER NOT NULL, quantity INTEGER NOT NULL,
     PRIMARY KEY (set_num, part_num, color_id));
 CREATE TABLE IF NOT EXISTS owned_sets (
-    set_num TEXT PRIMARY KEY REFERENCES sets(set_num), quantity INTEGER NOT NULL);
+    set_num TEXT PRIMARY KEY REFERENCES sets(set_num), quantity INTEGER NOT NULL,
+    original INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS loose_bricks (
     part_num TEXT NOT NULL, color_id INTEGER NOT NULL, quantity INTEGER NOT NULL,
     PRIMARY KEY (part_num, color_id));
@@ -47,11 +48,23 @@ class UnknownSet(LookupError):
     pass
 
 
+class NotOwned(LookupError):
+    pass
+
+
 def connect(path, **kwargs) -> sqlite3.Connection:
     conn = sqlite3.connect(path, **kwargs)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    upgrade(conn)
     return conn
+
+
+def upgrade(conn) -> None:
+    """Add columns that databases created by earlier versions lack. Only ever adds."""
+    if "original" not in {r["name"] for r in conn.execute("PRAGMA table_info(owned_sets)")}:
+        with conn:
+            conn.execute("ALTER TABLE owned_sets ADD COLUMN original INTEGER NOT NULL DEFAULT 1")
 
 
 def normalise_set_num(set_num: str) -> str:
@@ -184,10 +197,29 @@ def add_owned_set(conn, set_num: str, quantity: int = 1) -> None:
         raise UnknownSet(set_num)
     with conn:
         conn.execute(
-            "INSERT INTO owned_sets VALUES (?,?) "
+            "INSERT INTO owned_sets (set_num, quantity) VALUES (?,?) "
             "ON CONFLICT DO UPDATE SET quantity = quantity + excluded.quantity",
             (found["set_num"], quantity),
         )
+
+
+def is_original(conn, set_num: str) -> bool:
+    row = conn.execute(
+        "SELECT original FROM owned_sets WHERE set_num = ?", (normalise_set_num(set_num),)
+    ).fetchone()
+    if row is None:
+        raise NotOwned(set_num)
+    return bool(row["original"])
+
+
+def set_original(conn, set_num: str, original: bool) -> None:
+    with conn:
+        changed = conn.execute(
+            "UPDATE owned_sets SET original = ? WHERE set_num = ?",
+            (int(original), normalise_set_num(set_num)),
+        ).rowcount
+    if not changed:
+        raise NotOwned(set_num)
 
 
 def add_loose_bricks(conn, part_num: str, color_id: int, quantity: int) -> None:

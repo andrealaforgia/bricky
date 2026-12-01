@@ -22,6 +22,10 @@ class AddLoose(BaseModel):
     quantity: int = Field(ge=1)
 
 
+class Originality(BaseModel):
+    original: bool
+
+
 class Quantity(BaseModel):
     quantity: int = Field(ge=0)
 
@@ -86,7 +90,8 @@ def create_app(conn: sqlite3.Connection) -> FastAPI:
     @app.get("/api/collection")
     def collection():
         owned_sets = rows(conn.execute(
-            "SELECT s.set_num, s.name, s.year, s.num_parts, s.img_url, o.quantity "
+            "SELECT s.set_num, s.name, s.year, s.num_parts, s.img_url, o.quantity, "
+            "o.original "
             "FROM owned_sets o JOIN sets s USING (set_num) ORDER BY s.name"))
         loose_counter = {
             (r["part_num"], r["color_id"]): r["quantity"]
@@ -95,6 +100,8 @@ def create_app(conn: sqlite3.Connection) -> FastAPI:
         for line in loose:
             line["quantity"] = loose_counter[(line["part_num"], line["color_id"])]
         loose.sort(key=lambda l: (l["part_name"], l["color_name"]))
+        for s in owned_sets:
+            s["original"] = bool(s["original"])
         return {
             "sets": owned_sets, "loose": loose,
             "total_bricks": sum(store.owned_inventory(conn).values()),
@@ -111,6 +118,14 @@ def create_app(conn: sqlite3.Connection) -> FastAPI:
             raise HTTPException(409, {"code": "already_owned", "quantity": owned,
                                       "name": found["name"]})
         store.add_owned_set(conn, found["set_num"], body.quantity)
+        return {"ok": True}
+
+    @app.put("/api/collection/sets/{set_num}")
+    def mark_set(set_num: str, body: Originality):
+        try:
+            store.set_original(conn, set_num, body.original)
+        except store.NotOwned:
+            raise HTTPException(404, f"Set {set_num} is not in your collection")
         return {"ok": True}
 
     @app.delete("/api/collection/sets/{set_num}")

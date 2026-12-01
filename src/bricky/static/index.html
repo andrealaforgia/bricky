@@ -110,6 +110,10 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .series-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .series-card .progress { height: 8px; }
 .tile.dup { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.tile.copy { border-style: dashed; }
+.not-original-badge { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 50%; background: var(--bad); color: #fff; font-weight: 800; font-size: 14px; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px var(--panel); }
+.tile .orig { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.tile.copy .orig { color: var(--ink); font-weight: 600; }
 .tile.missing img { opacity: .28; filter: grayscale(.6); }
 .tile.missing .name { color: var(--muted); }
 .badge { position: absolute; top: 8px; right: 8px; background: var(--good); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
@@ -457,12 +461,16 @@ async function loadCollection() {
   const sets = $("#owned-sets");
   if (!c.sets.length) sets.replaceChildren(el("div", { className: "empty-state" }, "No sets yet. Add the set numbers you have bought above."));
   else sets.replaceChildren(el("div", { className: "grid" }, sortedSets(c.sets).map(s => {
-    const t = el("div", { className: "tile" + (s.quantity > 1 ? " dup" : ""), title: s.quantity > 1 ? `You own ${s.quantity} copies of this set` : "" });
+    const t = el("div", { className: "tile" + (s.quantity > 1 ? " dup" : "") + (s.original ? "" : " copy"), title: s.quantity > 1 ? `You own ${s.quantity} copies of this set` : "" });
     const minus = el("button", { type: "button", textContent: "−", ariaLabel: "Remove one copy" }); minus.onclick = async () => { await api(`/collection/sets/${s.set_num}`, { method: "DELETE" }); loadCollection(); };
     const plus = el("button", { type: "button", textContent: "+", ariaLabel: "Add one copy" }); plus.onclick = async () => { if (await addSetCopy(s.set_num)) loadCollection(); };
     const check = el("button", { type: "button", className: "btn small ghost", textContent: "Check" }); check.onclick = () => openCheck(s.set_num);
+    const orig = el("input", { type: "checkbox", checked: s.original });
+    orig.onchange = async () => { await api(`/collection/sets/${s.set_num}`, { method: "PUT", body: { original: orig.checked } }); loadCollection(); };
+    if (!s.original) t.append(el("span", { className: "not-original-badge", title: "Not original", role: "img", ariaLabel: "Not original" }, "!"));
     t.append(el("img", { src: s.img_url || "", alt: "", loading: "lazy" }), el("div", { className: "name" }, s.name),
       el("div", { className: "small-text" }, `${s.set_num} · ${fmt(s.num_parts)} parts`),
+      el("label", { className: "orig", title: "Untick for a knock-off, compatible brand or your own build" }, orig, s.original ? "Original" : "Not original"),
       el("div", { className: "row mini", style: "justify-content:space-between" }, el("span", { className: "qty" }, minus, el("b", {}, "×" + s.quantity), plus), check));
     return t;
   })));
